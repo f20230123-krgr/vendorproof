@@ -36,6 +36,7 @@ Every box on a document, reason, number, chart bar and table row opens the thing
 - **Simulated:** the GST register, bank account owner and watchlist lookups, in `data/simulated_lookups.json`. Production would use paid data providers.
 - **Demo records:** the month of history is invented, but it went through the same checks. It is labelled in the app.
 - **Not sent:** messages appear on the vendor's page. No email goes out.
+- **Demo examples can be repeated:** copies of the same example are not counted as duplicates of each other. Any other second application is.
 - All companies are invented. Every PAN uses the digits 0000.
 
 ## Run it

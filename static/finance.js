@@ -172,8 +172,8 @@ function briefCard(c) {
       const why = document.getElementById("why"); if (!why.value.trim()) why.value = "Need one more document before deciding.";
       document.getElementById("decide").scrollIntoView({block: "center", behavior: calm ? "auto" : "smooth"});
     }}, "Use this message"), h("span", {class: "small soft grow"}, b.writer === "AI" ? "Written by AI from the checks. You decide." : "Taken from the checks. You decide.")));
-  if (briefs[key]) draw(briefs[key]);
-  else { box.append(h("h2", {}, "In short"), h("p", {class: "soft"}, "Summing up the checks")); api(`cases/${c.id}/brief`, {}).then(b => { briefs[key] = b; draw(b); }).catch(() => { box.hidden = true; }); }
+  draw(briefs[key] || c.brief);  // the plain version shows at once, and the AI's version replaces it when it is ready
+  if (!briefs[key] && data.ai) api(`cases/${c.id}/brief`, {}).then(b => { if (b.writer === "AI") { briefs[key] = b; draw(b); } }).catch(() => {});
   return box;
 }
 let lastRun = "";

@@ -96,6 +96,11 @@ def facts(case):
     return {**case["form"], "answers": case["answers"], "docs": case["docs"], "request": case["request"]}
 
 
+def known_vendors(case):
+    """Everyone who submits the same demo example uses the same invented company. Those copies must not count as duplicates of each other."""
+    return [v for v in everything("vendors") if not (case.get("sample") and v.get("sample") == case["sample"])]
+
+
 def run(case_id, pause=PAUSE):
     case = find("cases", "id", case_id)
     try:
@@ -109,7 +114,7 @@ def run(case_id, pause=PAUSE):
             stage["state"] = "running"
             save("cases", case)
             time.sleep(pause)
-            stage["results"] = check(facts(case), everything("vendors"))
+            stage["results"] = check(facts(case), known_vendors(case))
             stage["state"] = "done"
             found += stage["results"]
             save("cases", case)
@@ -148,7 +153,7 @@ def after_approval(case):
     with db() as con:
         number = con.execute("SELECT COALESCE(MAX(id), 1000) + 1 FROM vendors").fetchone()[0]
         vendor = {"id": f"V-{number}", **case["form"], "status": "Setting up", "level": level, "events": [], "notes": [],
-                  "insurance_until": policy.get("until"), "contract_end": None, "terms": None, "case_id": case["id"]}
+                  "insurance_until": policy.get("until"), "contract_end": None, "terms": None, "case_id": case["id"], "sample": case.get("sample", "")}
         con.execute("INSERT INTO vendors VALUES (?, '', ?)", (number, json.dumps(vendor)))
     case.update(vendor_id=vendor["id"], terms=lifecycle.standard_terms(case["request"]), phase="terms" if level == "High" else "terms_sent")
     log(case, "Process", f"Created vendor {vendor['id']}. Payments stay off until the terms are accepted and the setup is done")
@@ -233,6 +238,7 @@ class Form(BaseModel):
     answers: dict[Literal["conflict", "sec_encrypt", "sec_access", "sec_breach"], Literal["Yes", "No", ""]] = {}
     docs: dict[Literal["gst", "pan", "bank", "insurance"], Upload] = {}
     invite: str = Field("", max_length=60)
+    sample: str = Field("", max_length=30)  # which demo example this is, if any
 
 
 class Review(BaseModel):
@@ -453,6 +459,7 @@ def submit(form: Form, tasks: BackgroundTasks):
         if request and (request["case_id"] or request["blocked"]):
             raise HTTPException(409, "This invitation is no longer open.")
         case = make_case(request, checks.clean(form.model_dump()), dict(form.answers))
+        case["sample"] = form.sample if form.sample in {s["key"] for s in DEMO["samples"]} else ""
         keep_files(case, ready)
         save("cases", case)
     tasks.add_task(run, case["id"])
@@ -559,7 +566,7 @@ def summary(case):
 @app.get("/api/cases/{case_id}")
 def get_case(case_id: int):
     case = find("cases", "id", case_id)
-    return {**case, "views": views(case)}
+    return {**case, "views": views(case), "brief": brief.template(brief.findings(case)) if case["waiting_on"] == "checker" else None}
 
 
 def views(case, judge=True):
@@ -610,11 +617,14 @@ def case_brief(case_id: int):
     if case["waiting_on"] != "checker":
         raise HTTPException(409, "This case is not waiting for a decision.")
     key = (case["token"], case["attempt"])
-    if key not in BRIEFS:
+    if key in BRIEFS:
+        return BRIEFS[key]
+    said = brief.write(case, [v["legal_name"] for v in everything("vendors")])
+    if said["writer"] == "AI":  # a slow moment is not remembered, so the next look tries again
         if len(BRIEFS) >= 500:
             BRIEFS.clear()
-        BRIEFS[key] = brief.write(case, [v["legal_name"] for v in everything("vendors")])
-    return BRIEFS[key]
+        BRIEFS[key] = said
+    return said
 
 
 @app.post("/api/cases/{case_id}/review")

@@ -99,9 +99,11 @@ def count_ai_call():
         AI_USE["calls"] += 1
 
 
-def ask_ai(messages, timeout=15, **options):
+def ask_ai(messages, timeout=15, quick=False, **options):
     """Returns the AI's text, or raises the last error if every model failed or today's limit is used up."""
     key, url, models = ai_settings()
+    if quick and "googleapis.com" in url:
+        options["reasoning_effort"] = "low"  # Gemini answers short questions much sooner with this
     problem = ValueError("no model set")
     for model in models:
         count_ai_call()

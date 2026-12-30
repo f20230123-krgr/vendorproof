@@ -183,7 +183,7 @@ function apply() {
     next.disabled = true;
     try { // In a demo case, the internal request is created here too, so the whole story shows on the finance side.
       const invite = inviteToken || (chosen ? (await api("requests", chosen.request)).token : "");
-      const {token} = await api("vendor", {...values, answers, docs: files, invite});
+      const {token} = await api("vendor", {...values, answers, docs: files, invite, sample});
       clear(); history.replaceState(null, "", "/vendor"); location.hash = token; }
     catch (x) { err.textContent = x.message; next.disabled = false; }
   }}, step ? "Submit application" : "Check your details");

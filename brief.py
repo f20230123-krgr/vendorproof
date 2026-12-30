@@ -32,9 +32,13 @@ def template(found):
     return {"summary": lead or "The checks could not finish, so a person needs to look at this case.", "question": question, "writer": "template"}
 
 
-def write(case, vendor_names):
+def findings(case):
     order = {"hold": 0, "fix": 1}
-    found = sorted((r for s in case["stages"] for r in s["results"] if r["result"] in order), key=lambda r: order[r["result"]])
+    return sorted((r for s in case["stages"] for r in s["results"] if r["result"] in order), key=lambda r: order[r["result"]])
+
+
+def write(case, vendor_names):
+    found = findings(case)
     plain = template(found)
     if not (ai_settings() and found):
         return plain
@@ -46,7 +50,7 @@ def write(case, vendor_names):
              "plain sentences saying what was found and what innocent and harmful explanations fit. Never say what to decide. question: one polite sentence "
              "asking the vendor for one paper that would settle it. The vendor will read it, so never mention other companies, "
              "checks, risk or why you ask."},
-            {"role": "user", "content": json.dumps(facts)}], timeout=10, temperature=0)
+            {"role": "user", "content": json.dumps(facts)}], timeout=12, quick=True, temperature=0)
         said = json.loads(reply[reply.index("{"):reply.rindex("}") + 1])
         summary, question = (" ".join(str(said.get(k) or "").split()) for k in ("summary", "question"))
     except Exception as error:  # the findings are on the page anyway, so the plain version is enough

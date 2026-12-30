@@ -465,5 +465,20 @@ def test_summary_never_decides_and_never_leaks(client, monkeypatch, summary, que
     calls = ai_says(monkeypatch, web.json.dumps({"summary": summary, "question": question}))
     said = client.post(f"/api/cases/{case['id']}/brief").json()
     assert said["writer"] == writer and (said["question"] == question) == kept
-    assert client.post(f"/api/cases/{case['id']}/brief").json() == said and len(calls) == 1
+    assert client.post(f"/api/cases/{case['id']}/brief").json() == said and len(calls) == (1 if writer == "AI" else 2)
     assert case["form"]["account_number"] not in str(calls)
+
+
+def test_a_slow_ai_moment_is_not_remembered(client, monkeypatch):
+    case = send(client, SAMPLES["shared_bank"]["form"])
+    assert case["brief"]["writer"] == "template"  # ready at once, without waiting for the AI
+    ai_says(monkeypatch, "not json", web.json.dumps({"summary": GOOD, "question": ASK}))
+    assert [client.post(f"/api/cases/{case['id']}/brief").json()["writer"] for _ in range(2)] == ["template", "AI"]
+
+
+def test_a_demo_example_can_be_submitted_again(client):
+    body = {**SAMPLES["happy"]["form"], "answers": {"conflict": "No"}, "docs": files("happy")}
+    for sample, status in (("happy", "approved"), ("happy", "approved"), ("", "rejected"), ("unknown", "rejected")):
+        invite = client.post("/api/requests", json=SAMPLES["happy"]["request"]).json()["token"]
+        client.post("/api/vendor", json={**body, "sample": sample, "invite": invite})
+        assert latest(client)["status"] == status
