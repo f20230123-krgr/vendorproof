@@ -1,0 +1,224 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Vendor application</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/static/shared.css"><script src="/static/theme.js"></script>
+<style>
+.bar{display:flex;align-items:center;gap:12px 30px;flex-wrap:wrap;padding:11px 28px;border-bottom:1px solid var(--line);background:var(--side);position:sticky;top:0;z-index:5}.bar ol{display:flex;gap:4px;flex-wrap:wrap;list-style:none;margin:0;padding:0;flex:1}.bar li{padding:6px 13px;border-radius:6px;font-weight:600;font-size:14px;color:var(--soft);display:flex;gap:7px;align-items:center}.bar li.done{color:var(--ok)}.bar li.now{background:var(--tint);color:var(--brand)}.bar li .i{width:15px;height:15px}
+.page{display:grid;grid-template-columns:232px minmax(0,1fr) minmax(340px,31%);min-height:calc(100vh - 60px)}
+.cases{padding:20px 14px;border-right:1px solid var(--line);background:var(--side)}.cases p{padding:0 11px 8px}.cases button{display:block;width:100%;text-align:left;border:0;padding:8px 11px;font-size:14px;background:none;font-weight:400}.cases button:hover{background:var(--quiet)}.cases button[aria-pressed=true]{background:var(--tint);color:var(--brand);font-weight:600}
+main{padding:18px 36px 40px}.help{border-left:1px solid var(--line);background:var(--card);padding:22px 24px;display:grid;gap:22px;align-content:start}.help h2{margin:0 0 10px}
+@media(max-width:1180px){.page{grid-template-columns:200px minmax(0,1fr)}.help{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){.page{grid-template-columns:minmax(0,1fr)}.cases{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:10px}.cases p{display:none}.cases button{white-space:nowrap;width:auto;flex:none}main{padding:22px 18px 40px}.help{padding:20px 18px}.bar{padding:11px 18px}.bar li{padding:4px 7px;font-size:12.5px}.bar ol{order:5;flex-basis:100%;gap:2px}.bar .logo{flex:1}.bar .theme{font-size:0}.cases button{flex:none}}
+.steps{display:flex;gap:6px;margin:14px 0}.steps button{flex:1;border:0;border-top:4px solid var(--line);border-radius:0;padding:8px 0 0;font-size:14px;text-align:left;background:none;color:var(--soft)}.steps button:hover{color:var(--ink);border-color:var(--field)}.steps button.on{border-color:var(--brand);color:var(--ink)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.wide{grid-column:1/-1}.hint{display:block;font-weight:400;margin-top:4px}.hint:empty{display:none}.hint.ok{color:var(--ok)}.hint.no{color:var(--wait)}
+.file{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.file>div{flex:1;min-width:160px}.file+.file{margin-top:10px}.file.over{border-color:var(--brand);background:var(--tint)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}.file input:focus-visible+span{outline:3px solid var(--focus)}
+.foot{margin-top:16px;justify-content:space-between}
+dl{display:grid;grid-template-columns:auto 1fr;gap:9px 20px;margin:0}dt{color:var(--soft)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.given{display:grid}.given button{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:16px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 8px;font-weight:600;background:none;overflow-wrap:anywhere}.given button:hover{background:var(--shade)}.given span{color:var(--soft);font-weight:400}.given .none{color:var(--wait)}
+.q{border:0;padding:0;margin:0 0 14px}.q legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}.q label{display:inline-flex;gap:7px;align-items:center;margin-right:20px;font-weight:400;font-size:15px}.q input{width:auto;margin:0}
+.check{display:flex;gap:10px;font-weight:400;font-size:15px;align-items:flex-start}.check input{width:auto;margin:5px 0 0}.check+.check{margin-top:10px}
+.big{padding:24px;border-radius:8px;margin:14px 0 20px}.big h1{margin:0 0 6px}.big.running{background:var(--tint);color:var(--brand)}
+.asks{margin:16px 0 0;padding-left:20px}.asks li+li{margin-top:6px}pre{white-space:pre-wrap;font:inherit;margin:0}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600}
+.gst{display:grid;grid-template-columns:52px 1fr 42px 42px 48px;gap:4px;text-align:center}.gst b{font-size:18px;background:var(--quiet);color:var(--soft);padding:9px 0;border-radius:5px;letter-spacing:.03em;min-height:45px}.gst.ok b{background:var(--tint);color:var(--brand)}.gst small{font-size:12px;color:var(--soft);line-height:1.25}
+.live button{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;border:0;background:none;padding:7px 8px;font-weight:400;text-align:left;align-items:center}.live button:hover{background:var(--shade)}
+@media(max-width:560px){.fields{grid-template-columns:1fr}.given button{grid-template-columns:1fr;gap:2px}}
+main .card{padding:16px 20px}main .card h2{margin-bottom:10px}main input,main select{padding:7px 11px}main .stage .sheet{max-width:760px;width:100%;margin:auto}
+</style></head><body><header class="bar"><span id="logo"></span><ol id="rail"></ol><span id="theme"></span><a href="/">Switch side</a></header>
+<div class="page"><nav class="cases" id="cases" aria-label="Demo cases"></nav><main id="main"></main><aside class="help" id="help"></aside></div>
+<script src="/static/shared.js"></script><script src="/static/stage.js"></script><script>
+const $ = id => document.getElementById(id), RAIL = ["Apply", "Review", "Terms", "Get started", "Ready"];
+const rail = at => $("rail").replaceChildren(...RAIL.map((t, i) => h("li", {class: i < at ? "done" : i === at ? "now" : null, "aria-current": i === at ? "step" : null}, i < at && icon("check"), t)));
+$("logo").replaceWith(logo()); $("theme").append(themePicker());
+const main = $("main"), help = $("help"), STEPS = ["Company", "Bank", "Documents", "Review"];
+const PLACE = {legal_name: "As on your GST certificate", pan: "10 characters", gstin: "15 characters", ifsc: "11 characters"};
+const HOME = {legal_name: 0, address: 0, state: 0, email: 0, pan: 0, gstin: 0, account_holder: 1, account_number: 1, ifsc: 1};  // which step a detail is on
+let hints = {}, pictures = {}, hintTimer, front = "";
+let setup, step = 0, values = {}, files = {}, answers = {}, sample = "", invited = null, inviteToken = "", timer, shown = "";
+
+const toBase64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+async function sampleFiles(folder, company, kinds) {
+  const out = {};
+  for (const k of kinds) {
+    const type = folder === "scan" && k === "pan" ? "jpg" : "pdf", r = await fetch(`/samples/${folder}/${k}.${type}`);
+    out[k] = {filename: `${k}-${company.split(" ")[0].toLowerCase()}.${type}`, data: await toBase64(await r.blob())};
+  }
+  return out;
+}
+function field(k) {
+  const set = e => { values[k] = e.target.value; clearTimeout(hintTimer); hintTimer = setTimeout(askHints, 250); };
+  const input = k === "state" ? h("select", {id: "f-" + k, onchange: set}, h("option", {value: ""}, "Choose a state"), setup.states.map(s => h("option", {value: s}, s)))
+    : h("input", {id: "f-" + k, oninput: set, placeholder: PLACE[k], autocomplete: "off", type: k === "email" ? "email" : "text"});
+  input.value = values[k] || "";
+  const hint = ["pan", "gstin", "ifsc", "account_number"].includes(k) && h("span", {class: "hint small", id: "h-" + k});
+  return h("label", {class: ["legal_name", "address", "account_holder"].includes(k) ? "wide" : null}, setup.fields[k], input, hint);
+}
+// The server runs the same format rules as the real check, so the hint and the decision can never disagree.
+async function askHints() {
+  try { hints = await api("quick-check", Object.fromEntries(Object.keys(setup.fields).map(k => [k, values[k] || ""]))); } catch { return; }
+  for (const k of ["pan", "gstin", "ifsc", "account_number"]) { const e = $("h-" + k); if (e) { e.textContent = hints[k] ? hints[k].text : ""; e.className = "hint small " + (hints[k] && hints[k].ok ? "ok" : "no"); } }
+  drawLive();
+}
+const jump = k => { step = HOME[k]; apply(); $("f-" + k).focus(); };
+function drawLive() {
+  const box = $("live"); if (!box) return;
+  const g = (values.gstin || "").replace(/\s/g, "").toUpperCase(), part = (a, b) => g.slice(a, b) || "\u00b7";
+  const row = (k, name) => h("button", {onclick: () => jump(k)}, name, h("span", {class: "pill " + (!hints[k] ? "" : hints[k].ok ? "pass" : "fix")}, !hints[k] ? "Not yet" : hints[k].ok ? "Pass" : "Check it"));
+  box.replaceChildren(h("div", {}, h("h2", {}, "Your GSTIN, piece by piece"), h("div", {class: "gst" + (hints.gstin && hints.gstin.ok ? " ok" : "")}, [[0, 2], [2, 12], [12, 13], [13, 14], [14, 15]].map(p => h("b", {}, part(...p))), ["State", "Your PAN", "Count", "Fixed", "Check"].map(t => h("small", {}, t))),
+      h("p", {class: "small soft", style: "margin-top:8px"}, setup.state_codes[g.slice(0, 2)] ? `Code ${g.slice(0, 2)} is ${setup.state_codes[g.slice(0, 2)]}. ` : "", "The last character is worked out from the other 14, which catches typing mistakes.")),
+    h("div", {}, h("h2", {}, "Checked while you type"), h("div", {class: "live"}, row("pan", "PAN format"), row("gstin", "GSTIN and its check character"), row("state", "State matches the GSTIN"), row("account_number", "Account number length"), row("ifsc", "Bank branch exists"))));
+}
+async function look(k, file) {  // the picture of a chosen file, drawn by the server because browsers cannot show a PDF as a picture
+  if (pictures[k] && pictures[k].data === file.data) return;
+  pictures[k] = {data: file.data, src: ""};
+  const r = await fetch("/api/preview", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(file)}).catch(() => null);
+  if (r && r.ok) { pictures[k].src = URL.createObjectURL(await r.blob()); drawDocs(); }
+}
+function drawDocs() {
+  const box = $("docs"); if (!box) return;
+  const have = Object.keys(setup.docs).filter(k => files[k] && pictures[k] && pictures[k].src);
+  box.replaceChildren(h("h2", {}, "Your documents"), have.length ? docStage(Object.fromEntries(have.map(k => [k, {src: pictures[k].src, facts: []}])), {front: have.includes(front) ? front : "bank"}).el : h("p", {class: "soft"}, "The files you add will show here."));
+}
+function helper() { help.replaceChildren(h("div", {id: "live", style: "display:grid;gap:20px"}), h("div", {id: "docs"})); drawLive(); drawDocs(); for (const k in files) look(k, files[k]); }
+function caseList(chosen) {
+  const go = key => { if (location.hash || location.search) history.replaceState(null, "", "/vendor"); shown = ""; load(key); };
+  $("cases").replaceChildren(h("p", {class: "small soft"}, "Demo cases"), h("button", {"aria-pressed": String(chosen === ""), onclick: () => go("")}, "Type my own"), ...setup.samples.map(s => h("button", {"aria-pressed": String(s.key === chosen), title: s.about, onclick: () => go(s.key)}, s.title)));
+}
+async function load(key) {
+  inviteToken = ""; invited = null; sample = key; const s = setup.samples.find(x => x.key === key);
+  values = s ? {...s.form} : {}; answers = s ? {...s.answers} : {}; hints = {}; step = 0; front = "";
+  files = s ? await sampleFiles(s.key, s.form.legal_name, s.needs.docs) : {};
+  if (sample === key) apply();
+}
+function fileBox(k, current, redraw) {
+  const err = h("p", {class: "err small", role: "alert"});
+  const take = async f => {
+    if (!f) return;
+    if (f.size > 2e6 || !/\.(pdf|png|jpe?g)$/i.test(f.name)) { err.textContent = "Please choose a PDF, JPG or PNG under 2 MB."; return; }
+    files[k] = {filename: f.name.slice(0, 120), data: await toBase64(f)}; front = k; redraw(); look(k, files[k]);
+  };
+  const over = on => e => { e.preventDefault(); e.currentTarget.classList.toggle("over", on); };
+  return h("div", {class: "file", ondragover: over(true), ondragleave: over(false), ondrop: e => { over(false)(e); take(e.dataTransfer.files[0]); }}, h("div", {}, h("strong", {}, setup.docs[k]),
+    h("p", {class: "small soft"}, files[k] ? files[k].filename : current || "Drop a PDF or photo here, up to 2 MB"), err),
+    h("label", {}, h("input", {type: "file", accept: "application/pdf,image/png,image/jpeg", onchange: e => take(e.target.files[0])}), h("span", {class: "btn tiny"}, files[k] || current ? "Replace" : "Choose file")));
+}
+function questions(keys, redraw) {
+  return keys.map(k => h("fieldset", {class: "q"}, h("legend", {}, setup.questions[k]), ["Yes", "No"].map(v =>
+    h("label", {}, h("input", {type: "radio", name: k, value: v, checked: answers[k] === v, onchange: () => { answers[k] = v; }}), v))));
+}
+function apply() {
+  rail(0);
+  clearTimeout(timer);
+  caseList(sample);
+  const chosen = setup.samples.find(s => s.key === sample), needs = invited ? invited.needs : chosen ? chosen.needs : setup.needs, err = h("p", {class: "err", role: "alert"});
+  const body = [
+    () => h("div", {class: "fields"}, ["legal_name", "address", "state", "email", "pan", "gstin"].map(field)),
+    () => h("div", {class: "fields"}, ["account_holder", "account_number", "ifsc"].map(field)),
+    () => h("div", {}, needs.docs.map(k => fileBox(k, "", apply)), h("h2", {style: "margin:26px 0 12px"}, "A few questions"), questions(needs.questions)),
+    () => h("div", {class: "given"}, Object.entries(setup.fields).map(([k, l]) => h("button", {onclick: () => jump(k)}, h("span", {}, l), h("b", {class: values[k] ? null : "none"}, values[k] || "Not given"))),
+      needs.docs.map(k => h("button", {onclick: () => { step = 2; front = k; apply(); }}, h("span", {}, setup.docs[k]), h("b", {class: files[k] ? null : "none"}, files[k] ? files[k].filename : "Not uploaded"))),
+      needs.questions.map(k => h("button", {onclick: () => { step = 2; apply(); }}, h("span", {}, setup.questions[k]), h("b", {class: answers[k] ? null : "none"}, answers[k] || "Not answered"))))][step]();
+  const next = h("button", {class: "main", onclick: async () => {
+    if (step < 3) { step++; return apply(); }
+    next.disabled = true;
+    try { // In a demo case, the internal request is created here too, so the whole story shows on the finance side.
+      const invite = inviteToken || (chosen ? (await api("requests", chosen.request)).token : "");
+      const {token} = await api("vendor", {...values, answers, docs: files, invite});
+      values = {}; files = {}; answers = {}; sample = ""; hints = {}; step = 0; invited = null; inviteToken = ""; history.replaceState(null, "", "/vendor"); location.hash = token; }
+    catch (x) { err.textContent = x.message; next.disabled = false; }
+  }}, step < 3 ? "Continue to " + ["bank", "documents", "review"][step] : "Submit application");
+  main.replaceChildren(
+    h("h1", {}, invited ? `Welcome, ${invited.vendor_name}` : "Become a vendor"),
+    h("p", {class: "soft"}, invited ? `You were invited for: ${invited.need}. ` : "", "You will need: " + needs.docs.map(k => setup.docs[k]).join(", ") + "."),
+    ...(chosen ? [h("p", {class: "small soft", style: "margin-top:4px"}, h("strong", {}, "Demo case: "), chosen.about)] : []),
+    h("div", {class: "steps"}, STEPS.map((s, i) => h("button", {class: i <= step ? "on" : null, "aria-current": i === step ? "step" : null, onclick: () => { step = i; apply(); }}, s))),
+    h("div", {class: "card"}, h("h2", {}, ["About your company", "Where should we pay you?", "Documents and questions", "Check before you submit"][step]), body, err,
+      h("div", {class: "row foot"}, step ? h("button", {onclick: () => { step--; apply(); }}, "Back") : h("span"), next)));
+  helper(); askHints();
+}
+const TITLES = {running: ["Checking your application", "This takes a few seconds."], review: ["Your application is in review", "We have everything we need. There is nothing for you to do."],
+  fix: ["We need a few corrections", "Fix the items below. Everything else is saved."], approved: ["You are approved", "Two short steps are left before we can pay you."], rejected: ["We cannot go ahead", "See the message below."]};
+async function track(token) {
+  let c;
+  try { c = await api("vendor/" + encodeURIComponent(token)); }
+  catch (x) { caseList(null); help.replaceChildren(); main.replaceChildren(h("h1", {}, "Application not found"), h("p", {}, x.message), h("p", {style: "margin-top:16px"}, h("a", {href: "/vendor", class: "btn"}, "Start a new one"))); return; }
+  if (location.hash !== "#" + token) return;
+  clearTimeout(timer);
+  if (["running", "review"].includes(c.status)) timer = setTimeout(() => track(token), c.status === "running" ? 500 : 3000);
+  if (c.phase === "terms") timer = setTimeout(() => track(token), 3000);
+  if (JSON.stringify(c) === shown) return;
+  shown = JSON.stringify(c);
+  let [title, text] = TITLES[c.status];
+  if (c.phase === "terms") text = "We are preparing the terms. They will appear here.";
+  if (c.phase === "active") [title, text] = ["You are all set", `Your vendor number is ${c.vendor_id}. You can now send us invoices.`];
+  const at = c.phase === "active" ? 5 : c.phase === "training" ? 3 : c.status === "approved" ? 2 : c.status === "fix" ? 0 : 1;
+  rail(at); caseList(null);
+  main.replaceChildren(h("div", {}, h("div", {class: "row"}, h("p", {class: "small soft grow"}, `Application ${c.number} for ${c.form.legal_name || "your company"}`), c.status !== "running" && h("a", {class: "btn tiny", href: "/finance#" + c.number}, "Demo: see it as finance")),
+    h("div", {class: "big " + c.status, role: "status"}, h("h1", {}, title), h("p", {}, text)), h("div", {id: "slot"}),
+    c.status === "fix" && fixCard(token, c), c.phase === "terms_sent" && termsCard(token, c), c.phase === "training" && startCard(token, c),
+    c.message && h("details", {open: c.status !== "fix"}, h("summary", {}, "Message from the team"), h("div", {class: "card", style: "margin-top:10px"}, h("pre", {}, c.message))),
+    h("p", {class: "small soft", style: "margin-top:22px"}, "Keep this page's link to come back later. ", h("a", {href: "/vendor"}, "Start another application"))));
+  mine(token, c);
+}
+// The vendor's own documents. While we check, they are scanned one after the other. No verdict is shown here.
+let own = null, ownKey = "";
+async function mine(token, c) {
+  const key = token + c.attempt, kinds = Object.keys(c.views), fresh = key !== ownKey;
+  if (fresh) {
+    ownKey = key;
+    own = kinds.length ? docStage(Object.fromEntries(kinds.map(k => [k, {src: `/api/vendor/${encodeURIComponent(token)}/files/${k}.png?try=${c.attempt}`, facts: c.views[k].facts}])), {front: kinds[0]}) : null;
+  }
+  const where = {pan: ["pan", "pan"], gstin: ["gst", "gstin"], legal_name: ["gst", "name"], account_holder: ["bank", "name"], account_number: ["bank", "account_number"], ifsc: ["bank", "ifsc"]};
+  const rows = h("div", {class: "given"}, Object.entries(setup.fields).map(([k, l]) => h("button", {onclick: () => own && where[k] && own.show(...where[k])}, h("span", {}, l), h("b", {}, c.form[k] || "Not given"))));
+  const big = own && ["running", "review", "rejected"].includes(c.status);  // nothing to fill in, so the documents get the main space
+  if (big) $("slot").replaceChildren(own.el);
+  help.replaceChildren(h("div", {}, h("h2", {}, big ? "Your details" : "What you sent"), !big && (own ? own.el : h("p", {class: "soft"}, "No documents were sent."))), rows);
+  if (fresh && own && c.status === "running" && !calm) for (const k of kinds) { if (ownKey !== key) return; own.show(k); own.scan(); await wait(850); }
+}
+const termRows = t => [["Price", t.price], ["We pay within", t.payment_days + " days of a correct invoice"], ["Delivery", t.delivery], ["Service level", t.service], ["Length", t.months + " months"]];
+function termsCard(token, c) {
+  const name = h("input", {autocomplete: "name"}), note = h("textarea", {rows: "2"}), err = h("p", {class: "err", role: "alert", style: "margin-top:10px"});
+  const send = action => async () => { try { await api(`vendor/${encodeURIComponent(token)}/terms`, {action, name: name.value, note: note.value}); shown = ""; track(token); }
+    catch (x) { err.textContent = name.value.trim().length < 2 ? "Please type your full name." : x.message; } };
+  return h("div", {class: "card"}, h("h2", {}, "Our terms"), h("dl", {}, termRows(c.terms).map(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])),
+    h("label", {style: "margin-top:20px"}, "Your full name", name), h("details", {}, h("summary", {class: "small"}, "I want to change something"), h("label", {style: "margin-top:10px"}, "What should change?", note),
+      h("button", {style: "margin-top:10px", onclick: send("change")}, "Ask for this change")), err, h("div", {class: "row foot"}, h("button", {class: "main", onclick: send("accept")}, "Accept terms")));
+}
+function startCard(token, c) {
+  const boxes = setup.rules.map(() => h("input", {type: "checkbox", onchange: () => { go.disabled = !boxes.every(b => b.checked); }}));
+  const go = h("button", {class: "main", disabled: true, onclick: async () => { go.disabled = true; await api(`vendor/${encodeURIComponent(token)}/ready`, {}).catch(() => {}); shown = ""; track(token); }}, "Finish setup");
+  return h("div", {class: "card"}, h("h2", {}, "How to get paid on time"), h("p", {class: "soft", style: "margin-bottom:14px"}, "Tick each rule once you have read it."),
+    setup.rules.map((r, i) => h("label", {class: "check"}, boxes[i], r)), h("div", {class: "row foot"}, go));
+}
+function fixCard(token, c) {
+  const named = [...new Set(c.asks.flatMap(a => a.fields))], all = !named.length;  // a finance person's own question may be about anything
+  const keys = Object.keys(setup.fields).filter(k => all || named.includes(k)), docs = c.needs.docs.filter(k => all || named.includes(k + "_doc"));
+  const fixed = setup.samples.find(s => s.corrected && s.corrected.legal_name === c.form.legal_name), err = h("p", {class: "err", role: "alert"});
+  const ask = c.needs.questions.filter(k => all || named.includes(k));
+  values = {...c.form}; answers = {...c.answers}; files = {};
+  const box = h("div");
+  const draw = () => box.replaceChildren(h("div", {class: "fields", style: "margin:18px 0"}, keys.map(field)), h("div", {}, docs.map(k => fileBox(k, c.docs[k], draw))), h("div", {style: "margin-top:16px"}, questions(ask)));
+  draw();
+  const send = h("button", {class: "main", onclick: async () => {
+    send.disabled = true;
+    try { await api(`vendor/${encodeURIComponent(token)}/resubmit`, {...values, answers, docs: files}); values = {}; files = {}; shown = ""; scrollTo(0, 0); track(token); }
+    catch (x) { err.textContent = x.message; send.disabled = false; }
+  }}, "Send corrections");
+  setTimeout(askHints);
+  return h("div", {class: "card"}, h("h2", {}, "What we need"), h("ul", {class: "asks"}, c.asks.map(a => h("li", {}, a.text))), box, err,
+    h("div", {class: "row foot"}, send, fixed && h("button", {onclick: async () => { for (const k of keys) values[k] = fixed.corrected[k]; files = await sampleFiles(fixed.key + "_corrected", c.form.legal_name, docs); draw(); }}, "Demo: fill in corrections")));
+}
+function route() { clearTimeout(timer); shown = ownKey = ""; const t = location.hash.slice(1); scrollTo(0, 0); t ? track(t) : apply(); }
+addEventListener("hashchange", route);
+api("setup").then(async s => {
+  setup = s;
+  const token = new URLSearchParams(location.search).get("invite");
+  if (token && !location.hash) {
+    const i = await api("invite/" + encodeURIComponent(token)).catch(() => null);
+    if (!i || i.used) return main.replaceChildren(h("h1", {}, "This invitation is not open"), h("p", {}, i ? "It was already used. Open the link of your application instead." : "Please ask your contact for a new link."));
+    invited = i; inviteToken = token; values.legal_name = i.vendor_name;
+  }
+  const wanted = new URLSearchParams(location.search).get("case");
+  if (wanted && !location.hash && s.samples.some(x => x.key === wanted)) return load(wanted);
+  route();
+}).catch(e => { console.error(e); main.replaceChildren(h("p", {}, "The page did not load. Please refresh.")); });
+</script></body></html>

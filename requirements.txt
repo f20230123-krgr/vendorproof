@@ -1,0 +1,5 @@
+fastapi==0.170.2
+uvicorn==0.55.0
+pypdfium2==5.15.2
+pillow==13.0.0
+httpx==0.28.1

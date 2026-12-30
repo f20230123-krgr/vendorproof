@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>VendorProof sign in</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/static/shared.css">
+<script src="/static/theme.js"></script><style>
+body{min-height:100vh;display:grid;grid-template-columns:44% minmax(0,1fr)}
+.l{background:var(--card);padding:26px 50px 22px clamp(28px,4.7vw,90px);display:flex;flex-direction:column;justify-content:space-between;gap:30px}.l h1{font-size:clamp(32px,3vw,46px);line-height:1.07;margin:0 0 14px;max-width:9em}
+.door{display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;margin-top:12px}.door>span{background:var(--tint);color:var(--brand);padding:11px;border-radius:8px;display:flex}.door div{flex:1}.door b{font-size:18px;display:block}.door>.i{color:var(--brand);transition:transform .15s}
+.door:hover,.door:focus-visible{border-color:var(--brand);background:var(--tint);box-shadow:var(--lift)}.door:hover>span,.door:focus-visible>span{background:var(--brand);color:var(--onbrand)}.door:hover>.i{transform:translateX(5px)}
+.r{position:relative;padding:76px 32px;display:grid;align-content:center;justify-items:center;gap:16px}.r>*{width:100%;max-width:760px}.r>#theme{position:absolute;top:20px;right:32px;width:auto}
+.stage{border:0;background:none;padding:0}.sheet{aspect-ratio:2/1}
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.track button{text-align:left;padding:9px 12px;font-size:15px;border-radius:7px}.track small{display:block;font-weight:400;font-size:13px}.track button:hover{transform:translateY(-2px)}.track [aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--k,var(--field))}
+.cap{display:flex;gap:18px;align-items:start;min-height:74px}#say{flex:1}#say b{display:block;font-size:18px}#say span{color:var(--soft)}.stage .thumbs{display:none}
+@media(max-width:1100px){body{grid-template-columns:minmax(0,1fr)}.r>#theme{position:static;justify-self:end}.r{padding:22px 32px}}
+@media(max-width:700px){.l,.r{padding:22px 18px}.track{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="l"><span id="logo"></span><div><h1>Know who you are about to pay.</h1><p class="soft">Every detail is checked against the documents, the registers and the vendors you already pay. Clear cases finish on their own. Doubtful ones wait for a person.</p>
+<div style="margin-top:26px" id="doors"></div><p class="small soft" style="margin-top:14px">Demo sign-in. No password needed.</p></div>
+<span class="small soft">All companies and documents are invented. GST, bank owner and watchlist lookups are simulated. The bank branch list is real.</span></div>
+<main class="r"><span id="theme"></span><div id="show"></div><div class="track checks" id="track"></div><div class="cap"><p id="say"></p><span id="run"></span></div></main>
+<script src="/static/shared.js"></script><script src="/static/stage.js"></script><script>
+const $ = id => document.getElementById(id), RANK = ["pass", "info", "fix", "hold", "reject"];
+const END = {approved: "Approved", rejected: "Rejected", checker: "Held for finance", vendor: "Sent back to the vendor"};
+const door = (href, i, title, text) => h("a", {class: "door", href}, h("span", {}, icon(i)), h("div", {}, h("b", {}, title), text), icon("arrow"));
+$("logo").replaceWith(logo()); $("theme").append(themePicker());
+const count = h("span", {class: "soft"}, "Review applications and decide");
+$("doors").append(door("/vendor", "shop", "Vendor", h("span", {class: "soft"}, "Apply and track your status")), door("/finance", "review", "Finance team", count));
+api("work").then(w => { const n = w.cases.filter(c => c.waiting_on === "checker").length; if (n) count.textContent = `${n} case${n > 1 ? "s are" : " is"} waiting for a decision`; }).catch(() => {});
+// One sample case, checked by the real rules, shown as five slides. Nothing is saved.
+api("samples/shared_bank").then(c => {
+  const end = c.waiting_on || c.status;
+  const worst = rs => rs.reduce((w, r) => RANK.indexOf(r.result) > RANK.indexOf(w) ? r.result : w, "pass").replace("info", "pass");
+  const ASK = [["Is anything missing?", "Every field is filled in and all three documents are here."], ["Are the numbers real?", "The PAN, GSTIN and bank branch are checked for typing mistakes and wrong formats."], ["Do the documents agree?"], ["Have we seen this before?"], ["Who decides?"]];
+  const AT = [["pan"], ["gst", "gstin"], ["bank", "name"], ["bank", "account_number"], ["bank"]];
+  const steps = [...c.stages.map((s, i) => { const kind = worst(s.results), top = s.results.find(r => r.result === kind); return {name: s.name, kind, text: `${s.results.filter(r => ["pass", "info"].includes(r.result)).length} of ${s.results.length} fine`, ask: ASK[i][0], say: kind === "pass" ? ASK[i][1] : top.detail}; }), {name: "Decide", kind: end, text: END[end], ask: ASK[4][0], say: c.about}];
+  const views = Object.fromEntries(Object.entries(c.docs).map(([k, d]) => [k, {src: `/api/samples/shared_bank/${k}.png`, facts: d.facts}]));
+  let at = 0, timer = 0;
+  const stage = docStage(views, {front: "pan", onpick: (kind, key) => { stop(); const f = views[kind].facts.find(x => x.key === key); say(`${factName(kind, key)}: ${f.value}`, f.same === false ? "Red means it does not match the vendor's details." : "Green means it matches what the vendor typed."); }});
+  const say = (title, text) => $("say").replaceChildren(h("b", {}, title), h("span", {}, text));
+  const track = steps.map((s, i) => h("button", {class: s.kind, onclick: () => { stop(); show(i); }}, s.name, h("small", {}, s.text)));
+  const show = i => { at = i; track.forEach((b, n) => b.setAttribute("aria-pressed", String(n === i))); say(steps[i].ask, steps[i].say); stage.show(...AT[i]); };
+  const run = h("button", {class: "tiny", onclick: () => timer ? stop() : start(true)});
+  const stop = () => { clearInterval(timer); timer = 0; run.textContent = "Play"; $("say").setAttribute("aria-live", "polite"); };
+  const start = now => { timer = setInterval(() => show((at + 1) % 5), 4000); run.textContent = "Pause"; $("say").removeAttribute("aria-live"); if (now) show((at + 1) % 5); };
+  $("show").append(stage.el); $("track").append(...track); $("run").append(run);
+  show(0); calm ? stop() : start();
+}).catch(() => {});
+</script></body></html>
