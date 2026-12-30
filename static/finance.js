@@ -136,7 +136,7 @@ function proofCard(c) {
 }
 function decision(c, inQueue) {
   let action = "approve";
-  const reason = h("textarea", {rows: "2"}), ask = h("textarea", {rows: "2"}), err = h("p", {class: "err", role: "alert", style: "margin-top:10px"}), words = {approve: "Approve vendor", reject: "Reject vendor", ask: "Send request"};
+  const reason = h("textarea", {rows: "2", id: "why"}), ask = h("textarea", {rows: "2", id: "ask"}), err = h("p", {class: "err", role: "alert", style: "margin-top:10px"}), words = {approve: "Approve vendor", reject: "Reject vendor", ask: "Send request"};
   const askBox = h("label", {hidden: true, style: "margin-top:12px"}, "What should the vendor send?", ask);
   const send = h("button", {class: "main", style: "margin-top:14px;width:100%", onclick: async () => {
     if (reason.value.trim().length < 10) { err.textContent = "Add a reason of at least 10 characters."; return; }
@@ -161,6 +161,21 @@ function termsForm(c) {
     input("price", "Price"), input("payment_days", "Pay within (days)", "number"), input("delivery", "Delivery"), input("service", "Service level"), input("months", "Length (months)", "number"), err,
     h("button", {class: "main", style: "margin-top:16px;width:100%", onclick: async () => { try { await api(`cases/${c.id}/terms`, {price: box.price.value, payment_days: +box.payment_days.value, delivery: box.delivery.value, service: box.service.value, months: +box.months.value}); refresh(); } catch { err.textContent = "Fill in every box. Payment can be 0 to 120 days and length 1 to 60 months."; } }}, "Send terms"));
 }
+// Two or three plain lines on top of a held case. It explains what the checks found and never says what to decide.
+const briefs = {};
+function briefCard(c) {
+  const key = c.id + "/" + c.token + c.attempt, box = h("div", {class: "card", id: "brief", "aria-live": "polite"});
+  const draw = b => box.replaceChildren(h("h2", {}, "In short"), h("p", {}, linked(b.summary)), h("h3", {}, "You could ask the vendor"), h("p", {}, b.question),
+    h("div", {class: "row", style: "margin-top:12px"}, h("button", {onclick: () => {
+      document.querySelector("#decide input[value=ask]").click();
+      document.getElementById("ask").value = b.question;
+      const why = document.getElementById("why"); if (!why.value.trim()) why.value = "Need one more document before deciding.";
+      document.getElementById("decide").scrollIntoView({block: "center", behavior: calm ? "auto" : "smooth"});
+    }}, "Use this message"), h("span", {class: "small soft grow"}, b.writer === "AI" ? "Written by AI from the checks. You decide." : "Taken from the checks. You decide.")));
+  if (briefs[key]) draw(briefs[key]);
+  else { box.append(h("h2", {}, "In short"), h("p", {class: "soft"}, "Summing up the checks")); api(`cases/${c.id}/brief`, {}).then(b => { briefs[key] = b; draw(b); }).catch(() => { box.hidden = true; }); }
+  return box;
+}
 let lastRun = "";
 function casePage(c, box, inQueue) {
   if (!inQueue) main.dataset.page = "case";
@@ -172,7 +187,7 @@ function casePage(c, box, inQueue) {
     pipeline(c, pick),
     h("div", {class: "work"},
       h("div", {class: "gap"}, proof.el, checks),
-      h("div", {class: "gap"}, found.length > 0 && h("div", {class: "card"}, h("h2", {}, k === "checker" ? "Why it was held" : k === "vendor" ? "What the vendor must fix" : "What the checks found"), found.map(r => finding(r, proof.point))),
+      h("div", {class: "gap"}, k === "checker" && briefCard(c), found.length > 0 && h("div", {class: "card"}, h("h2", {}, k === "checker" ? "Why it was held" : k === "vendor" ? "What the vendor must fix" : "What the checks found"), found.map(r => finding(r, proof.point))),
         k === "checker" && h("div", {id: "decide"}, decision(c, inQueue)), c.phase === "terms" && h("div", {id: "decide"}, termsForm(c)),
         c.changes.length > 0 && h("div", {class: "card"}, h("h2", {}, "What changed since the last try"), c.changes.map(x => h("div", {class: "change"}, h("span", {class: "small soft"}, x.label), h("p", {}, h("s", {}, x.old || "empty"), h("b", {}, x.new || "empty"))))),
         c.request ? h("div", {class: "card"}, h("h2", {}, "Who asked for this vendor"), h("p", {}, c.request.need), h("p", {class: "small soft"}, `${c.request.owner}, ${c.request.department}. ${rupees(c.request.spend)} a year.`)) : null,

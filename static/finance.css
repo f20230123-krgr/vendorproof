@@ -49,3 +49,4 @@ td:first-child,th:first-child{padding-left:8px}
 @media(max-width:1000px){.desk .work{grid-template-columns:minmax(0,1fr)}.nums>*+*{border-left:0}}
 @media(max-width:760px){.nums>*{padding:14px}.pipe button{padding:9px 14px}}
 .pipe button{padding:8px 13px}.finding .pill{font-size:12px;padding:1px 8px}.finding{gap:8px;grid-template-columns:54px minmax(0,1fr);font-size:14.5px;padding:5px 8px}.desk h1{font-size:24px}.desk .gap{gap:14px}.choice label{padding:7px}
+h3{font-size:13px;font-weight:700;margin:14px 0 2px}

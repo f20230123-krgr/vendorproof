@@ -289,16 +289,16 @@
   {
    "key": "resubmit",
    "title": "Missing and wrong details",
-   "about": "IFSC missing, GSTIN mistyped, PAN card uploaded as the GST certificate. The vendor fixes them and the same case continues.",
+   "about": "Address missing, GSTIN mistyped, PAN card uploaded as the GST certificate. The vendor fixes them and the same case continues.",
    "form": {
     "legal_name": "Coastal Foods Private Limited",
-    "address": "3 MG Road, Kochi",
+    "address": "",
     "state": "Kerala",
     "pan": "COACF0000G",
     "gstin": "32COACF0000G2ZV",
     "account_holder": "Coastal Foods Private Limited",
     "account_number": "000012340013",
-    "ifsc": "",
+    "ifsc": "ICIC0000001",
     "email": "accounts@coastalfoods.example"
    },
    "corrected": {

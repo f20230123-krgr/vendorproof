@@ -4,12 +4,14 @@ A PDF with text is read directly. A photo or scan is read by AI, if a key is set
 Either way this file only reads. The rules in checks.py decide.
 """
 import base64
+import hashlib
 import io
 import json
 import os
 import re
 import threading
 from contextlib import contextmanager
+from datetime import date
 from functools import lru_cache
 
 import httpx
@@ -23,6 +25,9 @@ PATTERNS = {"gstin": r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]", "pan": r"[A-Z]
 LABELS = {"gst": r"legal name", "pan": r"\bname", "bank": r"account holder", "insurance": r"insured"}
 Image.MAX_IMAGE_PIXELS = 40_000_000
 PDF_LOCK = threading.RLock()
+AI_READS = {}  # what the AI read, by file fingerprint, so the same photo is never sent twice
+AI_LOCK = threading.Lock()
+AI_USE = {"day": "", "calls": 0}  # the live demo is public, so a stranger cannot use up the key
 
 
 @contextmanager
@@ -84,11 +89,22 @@ def ai_settings():
             [m.strip() for m in models.split(",") if m.strip()]) if key else None
 
 
+def count_ai_call():
+    with AI_LOCK:
+        today = date.today().isoformat()
+        if AI_USE["day"] != today:
+            AI_USE.update(day=today, calls=0)
+        if AI_USE["calls"] >= int(os.getenv("AI_DAILY_LIMIT") or 300):
+            raise ValueError("daily AI limit reached")
+        AI_USE["calls"] += 1
+
+
 def ask_ai(messages, timeout=15, **options):
-    """Returns the AI's text, or raises the last error if every model failed."""
+    """Returns the AI's text, or raises the last error if every model failed or today's limit is used up."""
     key, url, models = ai_settings()
     problem = ValueError("no model set")
     for model in models:
+        count_ai_call()
         try:
             r = httpx.post(url.rstrip("/") + "/chat/completions", timeout=timeout,
                            headers={"Authorization": f"Bearer {key}"}, json={"model": model, "messages": messages, **options})
@@ -105,6 +121,9 @@ def read_with_ai(data):
     """Asks a vision model to copy what it sees. Whatever comes back must fit the known patterns, or it is dropped."""
     if not ai_settings():
         return None
+    mark = hashlib.sha256(data).hexdigest()
+    if mark in AI_READS:
+        return AI_READS[mark]
     try:
         picture = io.BytesIO()
         page_image(data, 1400).save(picture, "JPEG", quality=88)
@@ -126,7 +145,10 @@ def read_with_ai(data):
                 value = value.replace(" ", "").upper()
                 value = value if re.fullmatch(PATTERNS[key], value) else ""
             facts[key] = value
-        return {"type": kind, "facts": facts, "reader": "AI"}
+        if len(AI_READS) >= 200:
+            AI_READS.clear()
+        AI_READS[mark] = {"type": kind, "facts": facts, "reader": "AI"}
+        return AI_READS[mark]
     except Exception as error:  # no answer from the AI means a person reads it
         print("AI reading failed:", type(error).__name__)
         return None

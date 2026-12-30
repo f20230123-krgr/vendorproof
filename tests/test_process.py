@@ -19,6 +19,16 @@ import message
 SAMPLES = {s["key"]: s for s in web.DEMO["samples"]}
 
 
+@pytest.fixture(autouse=True)
+def fresh_ai(monkeypatch):
+    """No key, nothing remembered: each test starts the same way on every computer."""
+    for k in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "AI_DAILY_LIMIT"):
+        monkeypatch.delenv(k, raising=False)
+    documents.AI_READS.clear()
+    documents.AI_USE.update(day="", calls=0)
+    web.BRIEFS.clear()
+
+
 @pytest.fixture
 def client():
     with TestClient(web.app) as c:
@@ -73,7 +83,7 @@ def test_resubmit_continues_same_case(client, key):
 def test_all_problems_are_asked_at_once(client):
     case = send(client, SAMPLES["resubmit"]["form"])
     text = case["message"]["text"]
-    assert "IFSC" in text and "GSTIN" in text and "looks like a PAN card" in text
+    assert "address" in text.lower() and "GSTIN" in text and "looks like a PAN card" in text
     assert [s["state"] for s in case["stages"]] == ["done", "done", "skipped", "skipped"]
 
 
@@ -379,3 +389,81 @@ def test_vendor_sees_own_documents_without_a_verdict(client):
 def test_browser_checks_for_new_pages(client):
     for path in ("/", "/finance", "/static/shared.css"):
         assert client.get(path).headers["cache-control"] == "no-cache"
+
+
+# ---------- the form that fills itself, and the short summary for finance ----------
+
+def ai_says(monkeypatch, *answers):
+    """Replaces the AI with fixed answers and counts the calls."""
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setenv("LLM_MODEL", "one")
+    calls, left = [], list(answers)
+
+    def post(url, json, **rest):
+        calls.append(json)
+        text = left.pop(0) if len(left) > 1 else left[0]
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", post)
+    return calls
+
+
+def test_reading_a_file_fills_details_and_saves_nothing(client):
+    before = client.get("/api/work").json()["cases"]
+    read = client.post("/api/read", json=files("happy")["bank"]).json()
+    form = SAMPLES["happy"]["form"]
+    assert {f["key"]: f["value"] for f in read["facts"]} == {"name": form["account_holder"], "account_number": form["account_number"], "ifsc": form["ifsc"]}
+    assert read["type"] == "bank" and all(f["same"] is None and f["box"] for f in read["facts"])
+    assert client.get("/api/work").json()["cases"] == before
+
+
+def test_a_wrong_document_is_named_at_once(client):
+    assert client.post("/api/read", json=files("resubmit")["gst"]).json()["type"] == "pan"
+    assert client.post("/api/read", json={"filename": "a.pdf", "data": base64.b64encode(b"hello").decode()}).status_code == 400
+
+
+def test_a_photo_is_sent_to_the_ai_only_once(client, monkeypatch):
+    calls = ai_says(monkeypatch, '{"type": "pan", "name": "Marigold Uniforms Private Limited", "pan": "MARCU0000L"}')
+    assert client.post("/api/read", json=files("scan")["pan"]).json()["reader"] == "AI"
+    assert send(client, SAMPLES["scan"]["form"])["status"] == "approved"
+    assert len([c for c in calls if isinstance(c["messages"][-1]["content"], list)]) == 1
+
+
+def test_documents_of_two_companies_are_caught_when_the_form_copies_them(client):
+    """The form can copy the documents, so it always matches one of them. It cannot match both if they disagree."""
+    docs = {**files("happy"), "pan": files("cancelled")["pan"]}
+    r = client.post("/api/vendor", json={**SAMPLES["happy"]["form"], "answers": {"conflict": "No"}, "docs": docs})
+    assert r.status_code == 201 and latest(client)["status"] == "pending"
+
+
+def test_daily_ai_limit(client, monkeypatch):
+    calls = ai_says(monkeypatch, "not json")
+    monkeypatch.setenv("AI_DAILY_LIMIT", "2")
+    for _ in range(4):
+        assert client.post("/api/read", json=files("scan")["pan"]).json()["type"] == ""
+    assert len(calls) == 2
+
+
+def test_summary_without_ai(client):
+    case = send(client, SAMPLES["shared_bank"]["form"])
+    said = client.post(f"/api/cases/{case['id']}/brief").json()
+    assert said["writer"] == "template" and "V-1001" in said["summary"] and "bank" in said["question"] and "V-1001" not in said["question"]
+    done = send(client, SAMPLES["happy"]["form"])
+    assert client.post(f"/api/cases/{done['id']}/brief").status_code == 409
+
+
+GOOD = "Two companies gave the same bank account. They may belong to one group, or someone may be copying details."
+ASK = "Please send a letter from your bank with the account holder's name."
+
+
+@pytest.mark.parametrize("summary,question,writer,kept", [
+    (GOOD, ASK, "AI", True),
+    ("The account is shared, so you should reject this vendor right away.", ASK, "template", False),
+    (GOOD, "Why is your account already used by Deccan Packaging Private Limited?", "AI", False),
+    (GOOD, "Please explain this suspicious bank account to our team.", "AI", False)])
+def test_summary_never_decides_and_never_leaks(client, monkeypatch, summary, question, writer, kept):
+    case = send(client, SAMPLES["shared_bank"]["form"])
+    calls = ai_says(monkeypatch, web.json.dumps({"summary": summary, "question": question}))
+    said = client.post(f"/api/cases/{case['id']}/brief").json()
+    assert said["writer"] == writer and (said["question"] == question) == kept
+    assert client.post(f"/api/cases/{case['id']}/brief").json() == said and len(calls) == 1
+    assert case["form"]["account_number"] not in str(calls)

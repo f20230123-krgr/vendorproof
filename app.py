@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import brief
 import checks
 import documents
 import lifecycle
@@ -27,6 +28,7 @@ DB = os.getenv("DB_PATH", str(HERE / "onboarding.db"))
 PAUSE = float(os.getenv("STAGE_PAUSE", "0.7"))  # the rules take milliseconds; the pause lets people follow along
 DEMO = json.loads((HERE / "data" / "demo.json").read_text())
 HISTORY = os.getenv("SEED_HISTORY", "1") == "1"
+BRIEFS = {}  # one per case and try
 CLOCK = None  # set only while the month of demo records is being made
 LOCK = threading.RLock()  # one change at a time, so two people cannot act on the same case at once
 
@@ -313,9 +315,6 @@ def setup():
 
 # ---------- the live check on the sign-in page: a sample goes through the real rules, and nothing is saved ----------
 
-SAMPLE_READS = {}
-
-
 def sample_file(key, kind):
     if key not in {s["key"] for s in DEMO["samples"]} or kind not in documents.DOCS:
         raise HTTPException(404, "No such demo case.")
@@ -335,10 +334,7 @@ def try_sample(key: str):
     for kind in lifecycle.needs(sample["request"])["docs"]:
         path = sample_file(key, kind)
         pictures[kind] = path.read_bytes()
-        read = SAMPLE_READS.get(path) or documents.read(pictures[kind])
-        if read["type"]:
-            SAMPLE_READS[path] = read
-        docs[kind] = {"filename": path.name, **read}
+        docs[kind] = {"filename": path.name, **documents.read(pictures[kind])}
     form = checks.clean(sample["form"])
     f, found, stages = {**form, "answers": sample["answers"], "docs": docs, "request": sample["request"]}, [], []
     for i, (name, _, check) in enumerate(checks.STAGES):
@@ -401,16 +397,27 @@ def quick_check(form: Form):
     return checks.quick(checks.clean(form.model_dump()))
 
 
-@app.post("/api/preview")
-def preview(up: Upload):
-    """Shows vendors the file they picked. Nothing is saved."""
+def open_upload(up):
     try:
         data = base64.b64decode(up.data, validate=True)
     except binascii.Error:
         raise HTTPException(400, "The file did not arrive properly. Please try again.")
     if not documents.accepted(data):
         raise HTTPException(400, "Please upload a PDF, JPG or PNG.")
-    return picture(data)
+    return data
+
+
+@app.post("/api/preview")
+def preview(up: Upload):
+    """Shows vendors the file they picked. Nothing is saved."""
+    return picture(open_upload(up))
+
+
+@app.post("/api/read")
+def read_upload(up: Upload):
+    """Reads a file the vendor picked, so the form can fill itself. Nothing is saved, and it says nothing about risk."""
+    data = open_upload(up)
+    return document_view(checks.clean({}), documents.read(data), data, judge=False)
 
 
 @app.get("/api/vendor/{token}/files/{kind}.png")
@@ -594,6 +601,20 @@ def get_file(case_id: int, kind: str):
 @app.get("/api/cases/{case_id}/files/{kind}/page.png")
 def get_page(case_id: int, kind: str):
     return picture(get_file(case_id, kind).body)
+
+
+@app.post("/api/cases/{case_id}/brief")
+def case_brief(case_id: int):
+    """A short explanation of a held case and a question for the vendor. It explains the findings and never decides."""
+    case = find("cases", "id", case_id)
+    if case["waiting_on"] != "checker":
+        raise HTTPException(409, "This case is not waiting for a decision.")
+    key = (case["token"], case["attempt"])
+    if key not in BRIEFS:
+        if len(BRIEFS) >= 500:
+            BRIEFS.clear()
+        BRIEFS[key] = brief.write(case, [v["legal_name"] for v in everything("vendors")])
+    return BRIEFS[key]
 
 
 @app.post("/api/cases/{case_id}/review")

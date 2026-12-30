@@ -44,6 +44,6 @@ function valueRows(compare, view, stage) {
   const k = stage.now, lines = view.type === k ? compare.filter(r => ROWS[k][r.label]) : [];
   if (!lines.length) return null;
   const cell = x => h("td", {class: x.same === false ? "bad" : x.same ? "good" : null}, x.value || "-");
-  return h("table", {}, h("thead", {}, h("tr", {}, ["", "Vendor typed", "Document", k === "bank" ? "Bank" : k === "pan" ? "From GSTIN" : "GST register"].map(x => h("th", {}, x)))),
+  return h("table", {}, h("thead", {}, h("tr", {}, ["", "Application", "Document", k === "bank" ? "Bank" : k === "pan" ? "From GSTIN" : "GST register"].map(x => h("th", {}, x)))),
     h("tbody", {}, lines.map(r => h("tr", {class: "go", title: "Show it on the document", onclick: () => stage.show(k, ROWS[k][r.label])}, h("th", {}, r.label), h("td", {}, r.typed || "-", r.label === "Account holder" && r.register.same === false && h("div", {class: "small soft"}, "Applied as " + compare.find(x => x.label === "Company name").typed.replace(/ (Private|Pvt\.?) (Limited|Ltd\.?)$/i, ""))), cell(r.document), k === "pan" && r.label === "Company name" ? h("td", {}, "-") : cell(r.register)))));
 }
