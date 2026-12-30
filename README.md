@@ -1,5 +1,7 @@
 # VendorProof: vendor onboarding with the proof on screen
 
+**Live demo:** https://vendorproof-k16v.onrender.com (free hosting, so it sleeps when nobody uses it: the first load can take a minute, and if you see an error page, refresh)
+
 A vendor applies and uploads documents. The process checks everything and answers **approved**, **pending** or **rejected**, with visible reasons. If something can be fixed, the vendor is told exactly what. If something needs judgement, a person in finance decides with the document on screen.
 
 The first page is a demo sign-in: choose **vendor** or **finance**. There is no password. Beside it, one sample case runs as a slide show of the five checks. Click a check or a box on the document to stop and read it. The vendor page opens with a demo company whose documents are really read on the spot. The other eight examples are in its **Demo data** menu, and **Start empty** lets you use your own made-up files.
