@@ -22,7 +22,7 @@ DOCS = {"gst": "GST certificate", "pan": "PAN card", "bank": "Cancelled cheque",
 FACTS = {"gst": ["name", "gstin"], "pan": ["name", "pan"], "bank": ["name", "account_number", "ifsc"], "insurance": ["name", "until"]}
 PATTERNS = {"gstin": r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]", "pan": r"[A-Z]{5}\d{4}[A-Z]", "ifsc": r"[A-Z]{4}0[A-Z0-9]{6}",
             "account_number": r"\d{9,18}", "until": r"\d{4}-\d{2}-\d{2}"}
-LABELS = {"gst": r"legal name", "pan": r"\bname", "bank": r"account holder", "insurance": r"insured"}
+LABELS = {"gst": r"legal name", "pan": r"\bname", "bank": r"(?:account holder(?:'s)?(?: name)?|(?:account|a/c|beneficiary) name|^for(?= [A-Z]))", "insurance": r"insured"}
 Image.MAX_IMAGE_PIXELS = 40_000_000
 PDF_LOCK = threading.RLock()
 AI_READS = {}  # what the AI read, by file fingerprint, so the same photo is never sent twice
@@ -66,6 +66,13 @@ def which_document(text):
     return "gst" if "GST" in upper else ""
 
 
+def account_number(text):
+    """The number beside "Account number". Bank papers also carry customer IDs and phone numbers, so never guess between several."""
+    m = re.search(r"\b(?:account|a/c)\s*(?:number|no\.?|num\.?)\s*[:\-]?\s*(\d{9,18})\b", text, re.I)
+    found = set(re.findall(r"\b\d{9,18}\b", text))
+    return m.group(1) if m else found.pop() if len(found) == 1 else ""
+
+
 def read(data):
     """Returns {"type": kind or "" if unreadable, "facts": {...}, "reader": "text", "AI" or ""}."""
     text = pdf_text(data)
@@ -74,8 +81,14 @@ def read(data):
         facts = {}
         for key in FACTS[kind]:
             pattern = LABELS[kind] + r"\s*:?\s*(.+)" if key == "name" else rf"\b({PATTERNS[key]})\b"
-            m = re.search(pattern, text, re.I)
+            m = re.search(pattern, text, re.I | re.M)
             facts[key] = " ".join(m.group(1).split()) if m else ""
+        if kind == "bank":
+            facts["account_number"] = account_number(text)
+        missing = [k for k in facts if not facts[k]]
+        seen = read_with_ai(data) if missing else None  # an unusual layout: let the AI look at the page for what is missing
+        if seen and seen["type"] == kind and any(seen["facts"][k] for k in missing):
+            return {"type": kind, "facts": {k: v or seen["facts"][k] for k, v in facts.items()}, "reader": "AI"}
         return {"type": kind, "facts": facts, "reader": "text"}
     return read_with_ai(data) or {"type": "", "facts": {}, "reader": ""}
 

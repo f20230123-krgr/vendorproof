@@ -4,7 +4,7 @@
 
 A vendor applies and uploads documents. The process checks everything and answers **approved**, **pending** or **rejected**, with visible reasons. If something can be fixed, the vendor is told exactly what. If something needs judgement, a person in finance decides with the document on screen.
 
-The first page is a demo sign-in: choose **vendor** or **finance**. There is no password. Beside it, one sample case runs as a slide show of the five checks. Click a check or a box on the document to stop and read it. The vendor page opens with a demo company whose documents are really read on the spot. The other eight examples are in its **Demo data** menu, and **Start empty** lets you use your own made-up files.
+The first page is a demo sign-in: choose **vendor** or **finance**. There is no password. Beside it, one sample case runs as a slide show of the five checks. Click a check or a box on the document to stop and read it. The vendor page opens with empty boxes and the sample papers of a demo company beside them: click or drag them in, and they are really read on the spot. The other eight examples are in its **Demo data** menu, and **Start empty** lets you use your own made-up files.
 
 Every box on a document, reason, number, chart bar and table row opens the thing it is about.
 

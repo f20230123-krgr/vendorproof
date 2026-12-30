@@ -482,3 +482,20 @@ def test_a_demo_example_can_be_submitted_again(client):
         invite = client.post("/api/requests", json=SAMPLES["happy"]["request"]).json()["token"]
         client.post("/api/vendor", json={**body, "sample": sample, "invite": invite})
         assert latest(client)["status"] == status
+
+
+def test_other_bank_layouts(monkeypatch):
+    letter = "HDFC BANK\nCustomer ID : 123456789\nPhone : 9800000000\nAccount Name : KAVERI TOOLS PRIVATE LIMITED\nAccount No. : 50200012345678\nIFSC : HDFC0000001"
+    cheque = "HDFC BANK\nIFSC : HDFC0000001\nA/c No. 50200012345678\nFor KAVERI TOOLS PRIVATE LIMITED\n000123  560240002"
+    for text in (letter, cheque):
+        monkeypatch.setattr(documents, "pdf_text", lambda data: text)
+        assert documents.read(b"%PDF")["facts"] == {"name": "KAVERI TOOLS PRIVATE LIMITED", "account_number": "50200012345678", "ifsc": "HDFC0000001"}
+    monkeypatch.setattr(documents, "pdf_text", lambda data: "IFSC HDFC0000001 123456789 987654321")
+    assert documents.read(b"%PDF")["facts"]["account_number"] == ""  # two candidates and no label: do not guess
+
+
+def test_ai_fills_only_what_the_text_does_not_say(monkeypatch):
+    ai_says(monkeypatch, '{"type": "bank", "name": "Kaveri Tools", "account_number": "999999999", "ifsc": "HDFC0000001"}')
+    monkeypatch.setattr(documents, "pdf_text", lambda data: "IFSC HDFC0000001 Account No. 50200012345678")
+    pdf = base64.b64decode(files("happy")["bank"]["data"])
+    assert documents.read(pdf) == {"type": "bank", "facts": {"name": "Kaveri Tools", "account_number": "50200012345678", "ifsc": "HDFC0000001"}, "reader": "AI"}
