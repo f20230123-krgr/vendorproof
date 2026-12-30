@@ -300,9 +300,9 @@ def risky(f, vendors):
     return out
 
 
-STAGES = [("Complete", "Is anything missing?", complete), ("Valid", "Is each number in the right format?", valid),
-          ("Consistent", "Do the details agree with each other?", consistent),
-          ("Risky", "Any warning signs?", risky)]
+STAGES = [("Details", "Is anything missing?", complete), ("Numbers", "Is each number in the right format?", valid),
+          ("Documents", "Do the details agree with each other?", consistent),
+          ("Red flags", "Any warning signs?", risky)]
 
 
 def decide(results):

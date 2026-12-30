@@ -15,7 +15,7 @@ Every box on a document, reason, number, chart bar and table row opens the thing
 6. **Ongoing tracking:** delivery score, contract and insurance dates, and a re-check that pauses payments if the GST registration is cancelled.
 
 ## How a case is checked
-**Complete, Valid, Consistent, Risky, Decide.** The strictest finding wins: reject, then hold, then fix, then approve.
+**Details, Numbers, Documents, Red flags, Decision.** Is everything there, are the numbers real, do the documents agree, are there warning signs, and who decides. The strictest finding wins: reject, then hold, then fix, then approve.
 
 | Finding | Result | Who acts next |
 |---|---|---|

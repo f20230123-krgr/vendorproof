@@ -30,10 +30,10 @@ api("samples/shared_bank").then(c => {
   const worst = rs => rs.reduce((w, r) => RANK.indexOf(r.result) > RANK.indexOf(w) ? r.result : w, "pass").replace("info", "pass");
   const ASK = [["Is anything missing?", "Every field is filled in and all three documents are here."], ["Are the numbers real?", "The PAN, GSTIN and bank branch are checked for typing mistakes and wrong formats."], ["Do the documents agree?"], ["Have we seen this before?"], ["Who decides?"]];
   const AT = [["pan"], ["gst", "gstin"], ["bank", "name"], ["bank", "account_number"], ["bank"]];
-  const steps = [...c.stages.map((s, i) => { const kind = worst(s.results), top = s.results.find(r => r.result === kind); return {name: s.name, kind, text: `${s.results.filter(r => ["pass", "info"].includes(r.result)).length} of ${s.results.length} fine`, ask: ASK[i][0], say: kind === "pass" ? ASK[i][1] : top.detail}; }), {name: "Decide", kind: end, text: END[end], ask: ASK[4][0], say: c.about}];
+  const steps = [...c.stages.map((s, i) => { const kind = worst(s.results), top = s.results.find(r => r.result === kind); return {name: s.name, kind, text: `${s.results.filter(r => ["pass", "info"].includes(r.result)).length} of ${s.results.length} fine`, ask: ASK[i][0], say: kind === "pass" ? ASK[i][1] : top.detail}; }), {name: "Decision", kind: end, text: END[end], ask: ASK[4][0], say: c.about}];
   const views = Object.fromEntries(Object.entries(c.docs).map(([k, d]) => [k, {src: `/api/samples/shared_bank/${k}.png`, facts: d.facts}]));
   let at = 0, timer = 0;
-  const stage = docStage(views, {front: "pan", onpick: (kind, key) => { stop(); const f = views[kind].facts.find(x => x.key === key); say(`${factName(kind, key)}: ${f.value}`, f.same === false ? "Red means it does not match the vendor's details." : "Green means it matches what the vendor typed."); }});
+  const stage = docStage(views, {front: "pan", onpick: (kind, key) => { stop(); const f = views[kind].facts.find(x => x.key === key); say(`${factName(kind, key)}: ${f.value}`, f.same === false ? "Red means it does not match the vendor's details." : "Green means it matches the vendor's details."); }});
   const say = (title, text) => $("say").replaceChildren(h("b", {}, title), h("span", {}, text));
   const track = steps.map((s, i) => h("button", {class: s.kind, onclick: () => { stop(); show(i); }}, s.name, h("small", {}, s.text)));
   const show = i => { at = i; track.forEach((b, n) => b.setAttribute("aria-pressed", String(n === i))); say(steps[i].ask, steps[i].say); stage.show(...AT[i]); };

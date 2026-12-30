@@ -117,7 +117,7 @@ const finding = (r, point) => { const at = point && spot(r); return h("div", {cl
 function pipeline(c, pick) {
   const steps = c.stages.map(s => [s.name, s.state === "skipped" ? "Skipped until corrected" : s.state === "running" ? "Checking now" : s.state === "waiting" ? s.question : `${s.results.filter(r => ["pass", "info"].includes(r.result)).length} of ${s.results.length} fine`,
     s.state === "done" ? s.results.reduce((w, r) => RANK.indexOf(r.result) > RANK.indexOf(w) ? r.result : w, "pass").replace("info", "pass") : s.state === "running" ? "running" : ""]);
-  steps.push(["Decide", c.status === "running" ? "The strictest finding wins" : LABEL[kind(c)], c.status === "running" ? "" : kind(c)]);
+  steps.push(["Decision", c.status === "running" ? "The strictest finding wins" : LABEL[kind(c)], c.status === "running" ? "" : kind(c)]);
   return h("div", {class: "pipe checks"}, steps.map(([a, b, k], i) => h("button", {class: k, onclick: () => pick(i)}, a, h("small", {}, b))));
 }
 function proofCard(c) {
