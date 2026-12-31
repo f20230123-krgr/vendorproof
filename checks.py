@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 import lifecycle
-from documents import DOCS
+from documents import DOCS, OTHER, PROBLEM
 
 DATA = Path(__file__).parent / "data"
 IFSC = json.loads((DATA / "IFSC.json").read_text())             # real list of bank branches
@@ -81,6 +81,10 @@ def compare_names(a, b):
     if base_name(a) == base_name(b):
         return "close"
     return "close" if SequenceMatcher(None, base_name(a), base_name(b)).ratio() >= 0.85 else "different"
+
+
+def same_address(a, b):
+    return re.sub(r"[^A-Z0-9]", "", a.upper()) == re.sub(r"[^A-Z0-9]", "", b.upper())
 
 
 def bank_branch_exists(ifsc):
@@ -150,8 +154,17 @@ def valid(f, vendors):
             out.append(result("Wrong document", "fix", f"{doc['filename']} was uploaded as the {label}, but it is a {DOCS[doc['type']]}.",
                               f"The file uploaded as your {label} looks like a {DOCS[doc['type']]}. Please upload the right one.",
                               source="document", fields=[kind + "_doc"]))
+        elif doc.get("why") in OTHER:
+            out.append(result("Wrong document", "fix", f"{doc['filename']} was uploaded as the {label}, but it looks like {OTHER[doc['why']]}.",
+                              f"The file uploaded as your {label} looks like {OTHER[doc['why']]}. Please upload your {label}.",
+                              source="document", fields=[kind + "_doc"]))
+        elif doc.get("why") in ("locked", "broken"):  # a person could not open it either
+            out.append(result(f"{label} does not open", "fix", f"{doc['filename']}: {PROBLEM[doc['why']]}",
+                              f"{PROBLEM[doc['why']]} Please upload your {label} again as a file that opens without a password.",
+                              source="document", fields=[kind + "_doc"]))
         else:
-            out.append(result(f"{label} could not be read", "hold", f"{doc['filename']} has no readable text. It may be a photo or scan. "
+            seen = PROBLEM[doc["why"]] if doc.get("why") in ("blurry", "dark", "cut", "unclear") else "It has no readable text. It may be a photo or scan."
+            out.append(result(f"{label} could not be read", "hold", f"{doc['filename']}: {seen} "
                               "Open it and compare it by eye.", source="document"))
     return out or [result("Nothing to check", "info", "No values were given.")]
 
@@ -194,6 +207,8 @@ def consistent(f, vendors):
         if names != "same":
             out.append(result(f"{label} name differs", "hold", f"The document says \"{facts['name'] or 'no name we could read'}\".",
                               source="document"))
+        if facts.get("address") and not same_address(facts["address"], f["address"]):  # an office can move, so this is only a note
+            out.append(result("Address differs from the GST certificate", "info", f"The certificate says \"{facts['address']}\".", source="document"))
         if not wrong and names == "same":
             out.append(result(f"{label} matches the form", "pass", "Same name." if kind == "insurance" else "Same name and number.", source="document"))
 
@@ -340,7 +355,7 @@ def quick(form):
 def matches(form, doc):
     """For every value read from a document: is it the same as on the form? Any name must be the company's own, on the cheque too."""
     typed = {**form, "name": form["legal_name"]}
-    return {key: compare_names(value, typed[key]) == "same" if key in typed else True for key, value in doc["facts"].items() if value}
+    return {key: (same_address(value, typed[key]) if key == "address" else compare_names(value, typed[key]) == "same") if key in typed else True for key, value in doc["facts"].items() if value}
 
 
 def side_by_side(f):
@@ -352,6 +367,7 @@ def side_by_side(f):
     gst = REGISTER["gst"].get(f["gstin"], {})
     owner = REGISTER["bank"].get(f"{f['ifsc']}/{f['account_number']}", "")
     rows = [("Company name", f["legal_name"], fact("gst", "name"), gst.get("legal_name", "")),
+            *([("Address", f["address"], fact("gst", "address"), "")] if fact("gst", "address") else []),
             ("PAN", f["pan"], fact("pan", "pan"), f["gstin"][2:12]),
             ("GSTIN", f["gstin"], fact("gst", "gstin"), f["gstin"] if gst else ""),
             ("Account holder", f["account_holder"], fact("bank", "name"), owner),
@@ -360,6 +376,8 @@ def side_by_side(f):
 
     def cell(label, typed, value):
         same = compare_names(f["legal_name"] if label == "Account holder" else typed, value) == "same" if value else None
+        if label == "Address" and value:
+            same = same_address(typed, value)
         return {"value": value, "same": same}
     return [{"label": label, "typed": typed, "document": cell(label, typed, doc), "register": cell(label, typed, reg)}
             for label, typed, doc, reg in rows]

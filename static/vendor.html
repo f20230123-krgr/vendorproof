@@ -52,7 +52,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") closeNote(); });
 $("logo").replaceWith(logo()); $("theme").append(themePicker());
 const main = $("main"), help = $("help"), STEPS = ["Add documents", "Check and submit"];
 const PLACE = {legal_name: "As on your GST certificate", pan: "10 characters", gstin: "15 characters", ifsc: "11 characters"};
-const FILLS = {gst: {name: "legal_name", gstin: "gstin"}, pan: {name: "legal_name", pan: "pan"}, bank: {name: "account_holder", account_number: "account_number", ifsc: "ifsc"}};  // which value on a document fills which detail
+const FILLS = {gst: {name: "legal_name", gstin: "gstin", address: "address"}, pan: {name: "legal_name", pan: "pan"}, bank: {name: "account_holder", account_number: "account_number", ifsc: "ifsc"}};  // which value on a document fills which detail
 let hints = {}, reads = {}, from = {}, sure = false, hintTimer, front = "", stage = null, papers = {}, turn = 0, line = Promise.resolve();
 let setup, step = 0, values = {}, files = {}, answers = {}, sample = "", invited = null, inviteToken = "", timer, shown = "";
 
@@ -131,7 +131,7 @@ function addPapers(pairs) {  // [[box, paper], ...]
   const work = pairs.map(([box]) => [box, look(box, files[box])]); apply();
   line = line.then(async () => { for (const [box, done] of work) { await done; if (mine !== turn) return; if (!step) drawFiles(); await fill(box, mine); } }).then(() => finishDemo(mine));
 }
-function finishDemo(mine) {  // what no document can tell us, such as the address: in the demo it is typed for you
+function finishDemo(mine) {  // what no document can tell us, such as the email: in the demo it is typed for you
   const s = setup.samples.find(x => x.key === sample);
   if (mine !== turn || !s || !s.needs.docs.every(k => files[k])) return;
   for (const k in s.form) if (!values[k]) values[k] = s.form[k];
@@ -153,7 +153,7 @@ function drawDocs() {
   box.replaceChildren(h("h2", {}, "Your documents"), stage ? stage.el : h("p", {class: "soft"}, "The files you add will show here, with every value we read marked on them."));
   box.hidden = !stage && !!$("tray") && !$("tray").hidden;
 }
-const GOT = ["legal_name", "state", "gstin", "pan", "account_holder", "account_number", "ifsc"];
+const GOT = ["legal_name", "address", "state", "gstin", "pan", "account_holder", "account_number", "ifsc"];
 function drawGot(fresh) {
   const box = $("got"); if (!box) return;
   box.replaceChildren(...GOT.map(k => h("button", {class: k === fresh ? "got" : null, onclick: () => jump(k)}, h("span", {}, setup.fields[k]), h("b", {class: values[k] ? null : "soft"}, values[k] || "Not filled in yet"), h("span", {class: "from"}, values[k] ? origin(k) || "typed by the vendor" : ""))));
@@ -177,8 +177,14 @@ async function load(key) {
 function verdict(k) {  // said the moment a file is added. It is about the file only, never about risk.
   const r = files[k] && reads[k]; if (!r) return null;
   if (r.busy) return ["busy", "Reading it"];
-  if (!r.view || !r.view.type) return ["no", "We could not read this. Try a clearer photo, or type the details and our team will check it."];
+  const v = r.view, mine = setup.docs[k];
+  if (!v) return ["no", "The file did not reach us. Please check your connection and add it again."];
+  if (v.looks) return ["no", `This looks like ${v.looks}. Please add your ${mine}.`];
+  if (["locked", "broken"].includes(v.why)) return ["no", `${v.problem} Please add one that opens without a password.`];
+  if (v.why === "busy") return ["no", `${v.problem} Type the details yourself, and our team will check them.`];
+  if (!v.type) return ["no", `${v.problem} Take the photo again, or type the details and our team will check them.`];
   if (r.view.type !== k) return ["no", `This looks like a ${setup.docs[r.view.type]}. Please add your ${setup.docs[k]}.`];
+  if (v.missing.length) return ["no", `This is your ${mine}, but we could not read the ${v.missing.map(x => factName(k, x)).join(" and the ")}. Try a closer photo, or type it in.`];
   return ["ok", r.view.reader === "AI" ? "Read by AI" : "Read"];
 }
 let drawFiles = () => {};

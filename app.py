@@ -368,7 +368,10 @@ def picture(data):
 def document_view(form, doc, data, judge=True):
     """What was read from a document and where it is on the page. `judge` adds whether each value matches the form."""
     same = checks.matches(form, doc)
-    return {"type": doc["type"], "reader": doc["reader"], "file": bool(data),
+    why = doc.get("why", "")
+    return {"type": doc["type"], "reader": doc["reader"], "file": bool(data), "why": why,
+            "looks": documents.OTHER.get(why, ""), "problem": documents.PROBLEM.get(why, ""),
+            "missing": [k for k, v in doc["facts"].items() if not v],
             "facts": [{"key": k, "value": v, "same": same[k] if judge else None, "box": documents.place(data, v) if data else None}
                       for k, v in doc["facts"].items() if v]}
 

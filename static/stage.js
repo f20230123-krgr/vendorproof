@@ -1,11 +1,12 @@
 // The documents on screen, with a clickable box around every value that was read. Used on all three sides of the app.
 const DOC = {gst: "GST certificate", pan: "PAN card", bank: "Cancelled cheque", insurance: "Insurance certificate"};
-const FACT = {name: "Company name", gstin: "GSTIN", pan: "PAN", account_number: "Account number", ifsc: "IFSC", until: "Valid until"};
+const FACT = {name: "Company name", gstin: "GSTIN", address: "Address", pan: "PAN", account_number: "Account number", ifsc: "IFSC", until: "Valid until"};
 const factName = (kind, key) => kind === "bank" && key === "name" ? "Account holder" : FACT[key];
 
 // Which value on which document is a finding about? Returns [document, value], or null if it is not about a document.
 function spot(r) {
   const n = r.name.toLowerCase(), d = r.detail.toLowerCase();
+  if (/^address/.test(n)) return ["gst", "address"];
   if (/insurance/.test(n)) return ["insurance", /ends?|ended|valid/.test(n) ? "until" : "name"];
   if (/ifsc|bank branch/.test(n)) return ["bank", "ifsc"];
   if (/bank account (used|not shared)|new bank account|account number/.test(n)) return ["bank", "account_number"];
@@ -39,7 +40,7 @@ function docStage(docs, {front, onpick, note} = {}) {
   return {el, show, scan, get now() { return now; }};
 }
 // What the vendor typed, what the document says and what the register or bank says, for the document on show. Null if there is nothing to compare.
-const ROWS = {gst: {"Company name": "name", GSTIN: "gstin"}, pan: {"Company name": "name", PAN: "pan"}, bank: {"Account holder": "name", "Account number": "account_number", IFSC: "ifsc"}, insurance: {}};
+const ROWS = {gst: {"Company name": "name", Address: "address", GSTIN: "gstin"}, pan: {"Company name": "name", PAN: "pan"}, bank: {"Account holder": "name", "Account number": "account_number", IFSC: "ifsc"}, insurance: {}};
 function valueRows(compare, view, stage) {
   const k = stage.now, lines = view.type === k ? compare.filter(r => ROWS[k][r.label]) : [];
   if (!lines.length) return null;

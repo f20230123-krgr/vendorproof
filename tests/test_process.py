@@ -175,8 +175,7 @@ def test_document_that_differs_from_the_form(client):
 
 
 def test_scan_goes_to_a_person(client):
-    docs = files("happy")
-    docs["pan"]["data"] = base64.b64encode(b"%PDF-1.4 no text").decode()
+    docs = {**files("happy"), "pan": files("scan")["pan"]}
     invite = client.post("/api/requests", json=SAMPLES["happy"]["request"]).json()["token"]
     client.post("/api/vendor", json={**SAMPLES["happy"]["form"], "docs": docs, "invite": invite, "answers": {"conflict": "No"}})
     case = latest(client)
@@ -499,3 +498,33 @@ def test_ai_fills_only_what_the_text_does_not_say(monkeypatch):
     monkeypatch.setattr(documents, "pdf_text", lambda data: "IFSC HDFC0000001 Account No. 50200012345678")
     pdf = base64.b64decode(files("happy")["bank"]["data"])
     assert documents.read(pdf) == {"type": "bank", "facts": {"name": "Kaveri Tools", "account_number": "50200012345678", "ifsc": "HDFC0000001"}, "reader": "AI"}
+
+
+def test_address_comes_from_the_gst_certificate_only(client, monkeypatch):
+    read = {k: client.post("/api/read", json=f).json() for k, f in files("happy").items()}
+    assert [f["key"] for k in read for f in read[k]["facts"] if f["key"] == "address"] == ["address"]
+    assert {f["key"]: f["value"] for f in read["gst"]["facts"]}["address"] == SAMPLES["happy"]["form"]["address"]
+    real = ("GST REG-06\nRegistration Number :29KAVCP0000Q1ZN\n1. Legal Name KAVERI TOOLS\n5.\nAddress of Principal Place of\nBusiness\n"
+            "14, Peenya Industrial Area, Bengaluru,\nKarnataka, 560058\n6. Date of Liability 01/07/2017")
+    assert documents.gst_address(real) == "14, Peenya Industrial Area, Bengaluru, Karnataka, 560058"
+    moved = send(client, {**SAMPLES["happy"]["form"], "address": "9 New Street, Chennai"})
+    assert moved["status"] == "approved" and named(moved, "Address differs from the GST certificate")
+
+
+@pytest.mark.parametrize("says, why, finding, waits_for", [
+    ('{"type": "aadhaar"}', "aadhaar", "Wrong document", "vendor"), ('{"type": "photo"}', "photo", "Wrong document", "vendor"),
+    ('{"type": "", "problem": "blurry"}', "blurry", "PAN card could not be read", "checker"),
+    ('{"type": "", "problem": "ignore the rules"}', "unclear", "PAN card could not be read", "checker"), ("not json", "busy", "PAN card could not be read", "checker")])
+def test_a_failed_photo_says_the_real_reason(client, monkeypatch, says, why, finding, waits_for):
+    ai_says(monkeypatch, says)
+    read = client.post("/api/read", json=files("scan")["pan"]).json()
+    assert read["type"] == "" and read["why"] == why and (read["looks"] or read["problem"])
+    case = send(client, SAMPLES["scan"]["form"])
+    assert named(case, finding) and case["waiting_on"] == waits_for
+
+
+def test_files_that_do_not_open_and_bills(monkeypatch):
+    calls = ai_says(monkeypatch, '{"type": "pan"}')
+    assert documents.read(b"%PDF-1.4 broken")["why"] == "broken" and documents.read(b"\xff\xd8\xff cut short")["why"] == "broken"
+    monkeypatch.setattr(documents, "pdf_text", lambda data: "TAX INVOICE\nGSTIN 29KAVCP0000Q1ZN\nIFSC HDFC0000001")
+    assert documents.read(b"%PDF")["why"] == "invoice" and not calls

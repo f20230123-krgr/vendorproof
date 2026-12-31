@@ -30,6 +30,8 @@ Every box on a document, reason, number, chart bar and table row opens the thing
 - **Rules decide, AI reads and explains.** AI copies details from photos and scans, rewords the request for corrections, and sums up a held case for finance with a question for the vendor. It never says approve or reject: a summary that does is thrown away, and so is a question that would reveal why the case is held. The same rules then check whatever it read. A mismatch in something AI read goes to a person, because the AI may have misread it.
 - **A form that copies the documents proves nothing by itself.** So the form is compared with every document, which means documents of two different companies can never all match. The GST register and bank lookups are independent of both.
 - **The maker cannot be the checker.** Whoever requested a vendor cannot approve it.
+- **The address comes from the GST certificate, never the PAN card.** A PAN card can carry a home address. If the vendor types another address, finance sees a note, not a hold.
+- **A failed file says why.** Another kind of document, a blurred photo, a locked PDF and a busy AI each get their own message. A wrong document goes back to the vendor; an unclear one goes to a person.
 - **A held vendor gets a neutral message.** The real reason stays inside the company. The hints while typing are only about format, so they reveal nothing either.
 - **If a run breaks, a person gets the case.** An error can never approve a vendor.
 
