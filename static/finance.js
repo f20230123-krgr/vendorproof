@@ -144,8 +144,10 @@ function decision(c, inQueue) {
     try {
       const next = queueNow().find(x => x.id !== c.id);
       const done = await api(`cases/${c.id}/review`, {action, checker: me, reason: reason.value, ask: ask.value});
-      toast(`${c.form.legal_name}: ${{approve: "approved", reject: "rejected", ask: "sent back to the vendor"}[action]}.`, h("a", {href: "#" + c.id}, "Open it"));
-      if (inQueue && done.phase !== "terms") location.hash = next ? "queue/" + next.id : "queue"; else refresh();
+      const moving = inQueue && done.phase !== "terms";
+      toast(`${c.form.legal_name}: ${{approve: "approved", reject: "rejected", ask: "sent back to the vendor"}[action]}.`, moving ? h("a", {href: "#" + c.id}, "Open it")
+        : h("a", {href: "#" + c.id, onclick: e => { e.preventDefault(); const m = document.getElementById("message"); if (m) { m.open = true; m.scrollIntoView({block: "center", behavior: calm ? "auto" : "smooth"}); } }}, "See the message"));  // already on this case, so show what the vendor was sent
+      if (moving) location.hash = next ? "queue/" + next.id : "queue"; else refresh();
     } catch (x) { err.textContent = x.message; send.disabled = false; }
   }}, words[action]);
   return h("div", {class: "card"}, h("h2", {}, "Your decision"),
@@ -191,7 +193,7 @@ function casePage(c, box, inQueue) {
         k === "checker" && h("div", {id: "decide"}, decision(c, inQueue)), c.phase === "terms" && h("div", {id: "decide"}, termsForm(c)),
         c.changes.length > 0 && h("div", {class: "card"}, h("h2", {}, "What changed since the last try"), c.changes.map(x => h("div", {class: "change"}, h("span", {class: "small soft"}, x.label), h("p", {}, h("s", {}, x.old || "empty"), h("b", {}, x.new || "empty"))))),
         c.request ? h("div", {class: "card"}, h("h2", {}, "Who asked for this vendor"), h("p", {}, c.request.need), h("p", {class: "small soft"}, `${c.request.owner}, ${c.request.department}. ${rupees(c.request.spend)} a year.`)) : null,
-        c.message && h("details", {class: "card", open: k === "vendor"}, h("summary", {}, "Message to the vendor"), h("pre", {style: "margin-top:12px"}, c.message.text), h("div", {class: "row", style: "margin-top:12px"}, h("a", {class: "btn tiny", href: "/vendor#" + c.token}, "See it as the vendor"), h("span", {class: "small soft"}, `Shown on their page, not emailed. Written by ${c.message.writer === "AI" ? "AI" : "a template"}.`))),
+        c.message && h("details", {class: "card", id: "message", open: k === "vendor"}, h("summary", {}, "Message to the vendor"), h("pre", {style: "margin-top:12px"}, c.message.text), h("div", {class: "row", style: "margin-top:12px"}, h("a", {class: "btn tiny", href: "/vendor#" + c.token}, "See it as the vendor"), h("span", {class: "small soft"}, `Shown on their page, not emailed. Written by ${c.message.writer === "AI" ? "AI" : "a template"}.`))),
         h("details", {class: "card", open: k !== "checker"}, h("summary", {}, "History"), h("ul", {class: "hist", style: "margin-top:12px"}, c.history.map(e => h("li", {}, h("strong", {}, e.who), h("span", {class: "src"}, when(e.at)), h("p", {class: "small"}, linked(e.what))))))))));
   const run = c.id + "/" + c.attempt;  // scan once per case, not on every redraw
   if (run !== lastRun) { lastRun = run; proof.scan && proof.scan(); }
