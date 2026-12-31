@@ -154,6 +154,9 @@ def valid(f, vendors):
             out.append(result("Wrong document", "fix", f"{doc['filename']} was uploaded as the {label}, but it is a {DOCS[doc['type']]}.",
                               f"The file uploaded as your {label} looks like a {DOCS[doc['type']]}. Please upload the right one.",
                               source="document", fields=[kind + "_doc"]))
+        elif doc.get("why") == "other":  # it could be a real one in an unusual layout, so a person looks before we call it wrong
+            out.append(result(f"{label} looks like another document", "hold", f"{doc['filename']} can be read, but it does not look like a {label}. "
+                              "Open it and compare it by eye.", source="document"))
         elif doc.get("why") in OTHER:
             out.append(result("Wrong document", "fix", f"{doc['filename']} was uploaded as the {label}, but it looks like {OTHER[doc['why']]}.",
                               f"The file uploaded as your {label} looks like {OTHER[doc['why']]}. Please upload your {label}.",
@@ -163,7 +166,7 @@ def valid(f, vendors):
                               f"{PROBLEM[doc['why']]} Please upload your {label} again as a file that opens without a password.",
                               source="document", fields=[kind + "_doc"]))
         else:
-            seen = PROBLEM[doc["why"]] if doc.get("why") in ("blurry", "dark", "cut", "unclear") else "It has no readable text. It may be a photo or scan."
+            seen = PROBLEM[doc["why"]] if doc.get("why") in ("blurry", "dark", "cut") else "It has no readable text. It may be a photo or scan."
             out.append(result(f"{label} could not be read", "hold", f"{doc['filename']}: {seen} "
                               "Open it and compare it by eye.", source="document"))
     return out or [result("Nothing to check", "info", "No values were given.")]

@@ -133,13 +133,15 @@ function addPapers(pairs) {  // [[box, paper], ...]
 }
 function finishDemo(mine) {  // what no document can tell us, such as the email: in the demo it is typed for you
   const s = setup.samples.find(x => x.key === sample);
-  if (mine !== turn || !s || !s.needs.docs.every(k => files[k])) return;
+  if (mine !== turn || !s || waiting(s).length) return;
   for (const k in s.form) if (!values[k]) values[k] = s.form[k];
   step ? apply() : drawGot(); askHints();
 }
+// Papers that are not in their own box yet. A wrong paper in the box does not count, so the right one can still be added.
+const waiting = s => s.needs.docs.filter(k => papers[k] && (!files[k] || files[k].data !== papers[k].data));
 function drawTray() {
   const box = $("tray"); if (!box) return;
-  const s = setup.samples.find(x => x.key === sample), left = s ? s.needs.docs.filter(k => papers[k] && !files[k]) : [];
+  const s = setup.samples.find(x => x.key === sample), left = s ? waiting(s) : [];
   box.hidden = !left.length;
   box.replaceChildren(h("h2", {}, "Demo documents"), h("p", {class: "soft"}, "Sample papers of an invented company. Click one, or drag it into a box."),
     h("div", {class: "tray"}, left.map(k => h("button", {type: "button", draggable: "true", ondragstart: e => e.dataTransfer.setData("text/plain", "demo:" + k), onclick: () => addPapers([[k, k]])},
@@ -177,13 +179,14 @@ async function load(key) {
 function verdict(k) {  // said the moment a file is added. It is about the file only, never about risk.
   const r = files[k] && reads[k]; if (!r) return null;
   if (r.busy) return ["busy", "Reading it"];
-  const v = r.view, mine = setup.docs[k];
+  const v = r.view, mine = setup.docs[k].replace(/^[CI]/, x => x.toLowerCase()), a = k === "insurance" ? "an" : "a";
   if (!v) return ["no", "The file did not reach us. Please check your connection and add it again."];
+  if (v.why === "other") return ["no", `This does not look like ${a} ${mine}. Please check that you added the right file. If it is the right one, submit it and our team will look at it.`];
   if (v.looks) return ["no", `This looks like ${v.looks}. Please add your ${mine}.`];
-  if (["locked", "broken"].includes(v.why)) return ["no", `${v.problem} Please add one that opens without a password.`];
+  if (["locked", "broken"].includes(v.why)) return ["no", `${v.problem} Please add ${v.why === "locked" ? "one that opens without a password" : "another copy"}.`];
   if (v.why === "busy") return ["no", `${v.problem} Type the details yourself, and our team will check them.`];
   if (!v.type) return ["no", `${v.problem} Take the photo again, or type the details and our team will check them.`];
-  if (r.view.type !== k) return ["no", `This looks like a ${setup.docs[r.view.type]}. Please add your ${setup.docs[k]}.`];
+  if (r.view.type !== k) return ["no", `This looks like a ${setup.docs[r.view.type]}. Please add your ${mine}.`];
   if (v.missing.length) return ["no", `This is your ${mine}, but we could not read the ${v.missing.map(x => factName(k, x)).join(" and the ")}. Try a closer photo, or type it in.`];
   return ["ok", r.view.reader === "AI" ? "Read by AI" : "Read"];
 }

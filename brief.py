@@ -9,6 +9,7 @@ import re
 from documents import ai_settings, ask_ai
 
 QUESTIONS = [  # used without AI, or when the AI's question is not safe to send. The first match wins.
+    (r"looks like another", "Please upload the document we asked for. If you already did, please send another official copy of it."),
     (r"could not be read|may differ", "Please upload a clearer copy of your documents, with every detail easy to read."),
     (r"bank|account", "Please send a letter from your bank that shows the account number and the account holder's full name."),
     (r"insurance", "Please send your current insurance certificate, with the end date easy to read."),

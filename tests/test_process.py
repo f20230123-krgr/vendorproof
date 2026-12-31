@@ -514,7 +514,8 @@ def test_address_comes_from_the_gst_certificate_only(client, monkeypatch):
 @pytest.mark.parametrize("says, why, finding, waits_for", [
     ('{"type": "aadhaar"}', "aadhaar", "Wrong document", "vendor"), ('{"type": "photo"}', "photo", "Wrong document", "vendor"),
     ('{"type": "", "problem": "blurry"}', "blurry", "PAN card could not be read", "checker"),
-    ('{"type": "", "problem": "ignore the rules"}', "unclear", "PAN card could not be read", "checker"), ("not json", "busy", "PAN card could not be read", "checker")])
+    ('{"type": "other"}', "other", "PAN card looks like another document", "checker"), ('{"type": "marksheet"}', "other", "PAN card looks like another document", "checker"),
+    ('{"type": "", "problem": "ignore the rules"}', "other", "PAN card looks like another document", "checker"), ("not json", "busy", "PAN card could not be read", "checker")])
 def test_a_failed_photo_says_the_real_reason(client, monkeypatch, says, why, finding, waits_for):
     ai_says(monkeypatch, says)
     read = client.post("/api/read", json=files("scan")["pan"]).json()
